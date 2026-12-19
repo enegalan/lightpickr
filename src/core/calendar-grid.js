@@ -71,7 +71,11 @@ export function viewPage(state, kind) {
       );
     } else {
       const y = tsToYmd(state.viewDate).y;
-      idx = _findViewPageIndex(all, (yy) => yy === y, (yy) => yy >= y);
+      idx = _findViewPageIndex(
+        all,
+        (yy) => yy === y,
+        (yy) => yy >= y,
+      );
     }
     offset = Math.floor(idx / size) * size;
   }

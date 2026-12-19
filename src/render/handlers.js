@@ -341,10 +341,12 @@ function _bindRangeDragHandlers(instance) {
     if (!(dayBtn instanceof HTMLElement) || !instance.$datepicker.contains(dayBtn)) {
       return;
     }
-    if (!(
-      dayBtn.classList.contains(instance._state.classes.cellRangeStart) ||
-      dayBtn.classList.contains(instance._state.classes.cellRangeEnd)
-    )) {
+    if (
+      !(
+        dayBtn.classList.contains(instance._state.classes.cellRangeStart) ||
+        dayBtn.classList.contains(instance._state.classes.cellRangeEnd)
+      )
+    ) {
       return;
     }
     const ts = _parseElementNumber(dayBtn, instance._state.attributes.day);
@@ -526,9 +528,14 @@ function _syncTheme(instance) {
   const themeDark = (n) => n.classList.contains('dark') || n.getAttribute('data-theme') === 'dark';
   const themeLight = (n) => n.classList.contains('light') || n.getAttribute('data-theme') === 'light';
   let dark = themeDark(document.documentElement) || (document.body instanceof HTMLElement && themeDark(document.body));
-  if (!dark && !themeLight(document.documentElement) && !(document.body instanceof HTMLElement && themeLight(document.body))) {
+  if (
+    !dark &&
+    !themeLight(document.documentElement) &&
+    !(document.body instanceof HTMLElement && themeLight(document.body))
+  ) {
     const inline =
-      document.documentElement.style.colorScheme || (document.body instanceof HTMLElement ? document.body.style.colorScheme : '');
+      document.documentElement.style.colorScheme ||
+      (document.body instanceof HTMLElement ? document.body.style.colorScheme : '');
     if (inline === 'light') {
       dark = false;
     } else if (inline === 'dark') {
