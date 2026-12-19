@@ -24,7 +24,7 @@ function readLocaleCodes() {
 function terserPlugin(rootOpts) {
   return terser({
     compress: {
-      passes: 5,
+      passes: 10,
       ecma: 2020,
       unsafe: true,
       unsafe_arrows: true,
@@ -51,7 +51,7 @@ const mainBundle = {
       format: 'iife',
       name: 'Lightpickr',
       sourcemap: false,
-      plugins: [terserPlugin()],
+      plugins: [terserPlugin({ toplevel: true })],
     },
     {
       file: 'dist/lightpickr.esm.js',
