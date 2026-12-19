@@ -110,12 +110,25 @@ export function isMonthDisabled(state, y, m) {
  * @returns {boolean}
  */
 export function isYearDisabled(state, y) {
-  const yearStart = ymdToTsStartOfDay(y, 0, 1);
-  const yearEnd = ymdToTsStartOfDay(y, 11, 31);
-  if (!_isInRange(state, yearStart, yearEnd)) {
-    return true;
+  return !_isInRange(state, ymdToTsStartOfDay(y, 0, 1), ymdToTsStartOfDay(y, 11, 31));
+}
+
+/**
+ * @param {import('./state.js').LightpickrInternalState} state
+ * @param {boolean} [rangeEnd]
+ * @returns {number}
+ */
+export function getLastSelectionAnchor(state, rangeEnd = false) {
+  const sel = state.selectedDates;
+  if (state.range) {
+    const ranges = /** @type {number[][]} */ (sel);
+    if (ranges.length) {
+      return ranges[ranges.length - 1][rangeEnd ? 1 : 0];
+    }
+  } else if (/** @type {number[]} */ (sel).length) {
+    return /** @type {number[]} */ (sel)[sel.length - 1];
   }
-  return false;
+  return state.viewDate;
 }
 
 /**

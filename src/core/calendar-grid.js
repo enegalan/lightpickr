@@ -61,25 +61,17 @@ export function viewPage(state, kind) {
     let idx = 0;
     if (isMonth) {
       const { y, m } = tsToYmd(state.viewDate);
-      idx = all.findIndex((ts) => {
-        const cell = tsToYmd(ts);
-        return cell.y === y && cell.m === m;
-      });
-      if (idx < 0) {
-        idx = all.findIndex((ts) => ts >= ymdToTsStartOfDay(y, m, 1));
-        if (idx < 0) {
-          idx = all.length - 1;
-        }
-      }
+      idx = _findViewPageIndex(
+        all,
+        (ts) => {
+          const cell = tsToYmd(ts);
+          return cell.y === y && cell.m === m;
+        },
+        (ts) => ts >= ymdToTsStartOfDay(y, m, 1),
+      );
     } else {
       const y = tsToYmd(state.viewDate).y;
-      idx = all.indexOf(y);
-      if (idx < 0) {
-        idx = all.findIndex((yy) => yy >= y);
-        if (idx < 0) {
-          idx = all.length - 1;
-        }
-      }
+      idx = _findViewPageIndex(all, (yy) => yy === y, (yy) => yy >= y);
     }
     offset = Math.floor(idx / size) * size;
   }
@@ -91,13 +83,9 @@ export function viewPage(state, kind) {
  * @returns {number}
  */
 export function buildDayMonthRowCount(state) {
-  const { y, m } = tsToYmd(state.viewDate);
-  const dim = daysInMonth(y, m);
-  const leading = (firstWeekdayOfMonth(y, m) - (state.firstDay % 7) + 7) % 7;
-  const cols = 7;
+  const { leading, dim, cols } = _dayGridMeta(state);
   if (state.showOtherMonths) {
-    const totalCells = Math.max(6, Math.ceil((leading + dim) / cols)) * cols;
-    return totalCells / cols;
+    return (Math.max(6, Math.ceil((leading + dim) / cols)) * cols) / cols;
   }
   return Math.floor((leading + dim - 1) / cols) + 1;
 }
@@ -107,10 +95,7 @@ export function buildDayMonthRowCount(state) {
  * @returns {{ ts: number, outside: boolean, col: number, row: number }[]}
  */
 export function buildDayMonthCells(state) {
-  const { y, m } = tsToYmd(state.viewDate);
-  const dim = daysInMonth(y, m);
-  const leading = (firstWeekdayOfMonth(y, m) - (state.firstDay % 7) + 7) % 7;
-  const cols = 7;
+  const { y, m, dim, leading, cols } = _dayGridMeta(state);
 
   const prevY = m - 1 < 0 ? y - 1 : y;
   const prevM = m - 1 < 0 ? 11 : m - 1;
@@ -150,4 +135,35 @@ export function buildDayMonthCells(state) {
     });
   }
   return out;
+}
+
+/**
+ * @private
+ * @param {import('./state.js').LightpickrInternalState} state
+ * @returns {{ y: number, m: number, dim: number, leading: number, cols: number }}
+ */
+function _dayGridMeta(state) {
+  const { y, m } = tsToYmd(state.viewDate);
+  const dim = daysInMonth(y, m);
+  const leading = (firstWeekdayOfMonth(y, m) - (state.firstDay % 7) + 7) % 7;
+  return { y, m, dim, leading, cols: 7 };
+}
+
+/**
+ * @private
+ * @template T
+ * @param {T[]} all
+ * @param {(item: T) => boolean} exact
+ * @param {(item: T) => boolean} fallback
+ * @returns {number}
+ */
+function _findViewPageIndex(all, exact, fallback) {
+  let idx = all.findIndex(exact);
+  if (idx < 0) {
+    idx = all.findIndex(fallback);
+    if (idx < 0) {
+      idx = all.length - 1;
+    }
+  }
+  return idx;
 }
