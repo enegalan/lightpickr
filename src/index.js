@@ -314,9 +314,7 @@ Lightpickr.prototype.enableDate = function (date) {
     return;
   }
   const next = Object.assign({}, this._state);
-  next.disabledDatesSorted = next.disabledDatesSorted.filter((x) => {
-    return x !== ts;
-  });
+  next.disabledDatesSorted = next.disabledDatesSorted.filter((x) => x !== ts);
   this._commit(next, { emitSelect: false });
 };
 
@@ -333,9 +331,7 @@ Lightpickr.prototype.disableDate = function (date) {
   const arr = next.disabledDatesSorted.slice();
   if (arr.indexOf(ts) < 0) {
     arr.push(ts);
-    arr.sort((a, b) => {
-      return a - b;
-    });
+    arr.sort((a, b) => a - b);
   }
   next.disabledDatesSorted = arr;
   this._commit(next, { emitSelect: false });
