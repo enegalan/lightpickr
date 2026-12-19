@@ -6,6 +6,7 @@ import { isSelectAllowed } from '../core/state.js';
 import { createEl, isTextInputLike } from '../utils/common.js';
 import {
   formatDate,
+  getLastSelectionAnchor,
   isDayDisabled,
   isMonthDisabled,
   isYearDisabled,
@@ -510,58 +511,7 @@ function _syncInput(instance) {
   if (!isTextInputLike(instance.$el)) {
     return;
   }
-  const tp = instance._state.enableTime ? instance._state.timePart : null;
-  if (typeof instance._state.format === 'string') {
-    if (instance._state.range) {
-      const parts = /** @type {number[][]} */ (instance._state.selectedDates).map(
-        (pair) =>
-          `${formatDate(instance._state.format, pair[0], tp, instance._state)} – ${formatDate(instance._state.format, pair[1], tp, instance._state)}`,
-      );
-      instance.$el.value = parts.join(instance._state.multipleSeparator);
-    } else {
-      const dates = /** @type {number[]} */ (instance._state.selectedDates);
-      if (!dates.length && !instance._state.onlyTime) {
-        instance.$el.value = '';
-      } else {
-        let rows = dates;
-        if (!rows.length && instance._state.onlyTime) {
-          rows = [instance._state.viewDate];
-        }
-        instance.$el.value = rows
-          .map((d) => formatDate(instance._state.format, d, tp, instance._state))
-          .join(instance._state.multipleSeparator);
-      }
-    }
-    return;
-  }
-
-  const fn = /** @type {(d: Date | Date[]) => string} */ (instance._state.format);
-  if (instance._state.range) {
-    const parts = /** @type {number[][]} */ (instance._state.selectedDates).map((pair) =>
-      String(fn([timestampToPickerDate(pair[0], instance._state), timestampToPickerDate(pair[1], instance._state)])),
-    );
-    instance.$el.value = parts.join(instance._state.multipleSeparator);
-    return;
-  }
-
-  const tss = /** @type {number[]} */ (instance._state.selectedDates);
-  if (!tss.length && !instance._state.onlyTime) {
-    instance.$el.value = '';
-    return;
-  }
-  let rows = tss;
-  if (!rows.length && instance._state.onlyTime) {
-    rows = [instance._state.viewDate];
-  }
-  if (!rows.length) {
-    instance.$el.value = '';
-    return;
-  }
-  if (instance._state.multipleEnabled) {
-    instance.$el.value = String(fn(rows.map((ts) => timestampToPickerDate(ts, instance._state))));
-  } else {
-    instance.$el.value = String(fn(timestampToPickerDate(rows[0], instance._state)));
-  }
+  instance.$el.value = _selectionParts(instance._state).inputValue;
 }
 
 /**
@@ -573,50 +523,33 @@ function _syncTheme(instance) {
   if (!(instance.$datepicker instanceof HTMLElement)) {
     return;
   }
-  const darkClass =
-    document.documentElement.classList.contains('dark') ||
-    (document.body instanceof HTMLElement && document.body.classList.contains('dark'));
-  const lightClass =
-    document.documentElement.classList.contains('light') ||
-    (document.body instanceof HTMLElement && document.body.classList.contains('light'));
-  const dataTheme =
-    document.documentElement.getAttribute('data-theme') ||
-    (document.body instanceof HTMLElement ? document.body.getAttribute('data-theme') : null);
-  const inlineColorScheme =
-    document.documentElement.style.colorScheme ||
-    (document.body instanceof HTMLElement ? document.body.style.colorScheme : '');
-
-  const documentColorScheme = window.getComputedStyle(document.documentElement).colorScheme || '';
-  const hasLightKeyword = documentColorScheme.indexOf('light') >= 0;
-  const hasDarkKeyword = documentColorScheme.indexOf('dark') >= 0;
-
-  let shouldUseDark = false;
-
-  if (darkClass || dataTheme === 'dark') {
-    shouldUseDark = true;
-  } else if (lightClass || dataTheme === 'light' || inlineColorScheme === 'light') {
-    shouldUseDark = false;
-  } else if (hasLightKeyword && !hasDarkKeyword) {
-    shouldUseDark = false;
-  } else if (hasDarkKeyword && !hasLightKeyword) {
-    shouldUseDark = true;
-  } else if (inlineColorScheme === 'dark') {
-    shouldUseDark = true;
-  } else if (hasLightKeyword && hasDarkKeyword) {
-    shouldUseDark = false;
-  } else if (typeof window.matchMedia === 'function') {
-    shouldUseDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const themeDark = (n) => n.classList.contains('dark') || n.getAttribute('data-theme') === 'dark';
+  const themeLight = (n) => n.classList.contains('light') || n.getAttribute('data-theme') === 'light';
+  let dark = themeDark(document.documentElement) || (document.body instanceof HTMLElement && themeDark(document.body));
+  if (!dark && !themeLight(document.documentElement) && !(document.body instanceof HTMLElement && themeLight(document.body))) {
+    const inline =
+      document.documentElement.style.colorScheme || (document.body instanceof HTMLElement ? document.body.style.colorScheme : '');
+    if (inline === 'light') {
+      dark = false;
+    } else if (inline === 'dark') {
+      dark = true;
+    } else {
+      const scheme = getComputedStyle(document.documentElement).colorScheme || '';
+      const hasLight = scheme.includes('light');
+      const hasDark = scheme.includes('dark');
+      if (hasLight && !hasDark) {
+        dark = false;
+      } else if (hasDark && !hasLight) {
+        dark = true;
+      } else if (hasLight && hasDark) {
+        dark = false;
+      } else {
+        dark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+    }
   }
-
-  const darkCls = instance._state.classes.themeDark;
-  const lightCls = instance._state.classes.themeLight;
-  if (shouldUseDark) {
-    instance.$datepicker.classList.add(darkCls);
-    instance.$datepicker.classList.remove(lightCls);
-  } else {
-    instance.$datepicker.classList.remove(darkCls);
-    instance.$datepicker.classList.add(lightCls);
-  }
+  instance.$datepicker.classList.toggle(instance._state.classes.themeDark, dark);
+  instance.$datepicker.classList.toggle(instance._state.classes.themeLight, !dark);
 }
 
 /**
@@ -691,75 +624,81 @@ function _syncDatepickerDisplay(instance) {
 
 /**
  * @private
- * @param {import('../core/state.js').LightpickrInstance} instance
- * @returns {{ dates: Date[], formattedDates: string[] }}
+ * @private
+ * @param {import('../core/state.js').LightpickrInternalState} state
+ * @returns {{ dates: Date[], formattedDates: string[], inputValue: string }}
  */
-function _buildSelectedParts(instance) {
-  const timePart = instance._state.enableTime ? instance._state.timePart : null;
+function _selectionParts(state) {
+  const tp = state.enableTime ? state.timePart : null;
   /** @type {Date[]} */
   const dates = [];
   /** @type {string[]} */
   const formattedDates = [];
+  let inputValue = '';
 
-  /**
-   * @param {number} ts
-   * @returns {void}
-   */
-  const appendDate = (ts) => {
-    dates.push(timestampToPickerDate(ts, instance._state));
-  };
-
-  if (instance._state.range) {
-    const ranges = /** @type {number[][]} */ (instance._state.selectedDates);
+  if (state.range) {
+    const ranges = /** @type {number[][]} */ (state.selectedDates);
     for (let i = 0; i < ranges.length; i++) {
-      appendDate(ranges[i][0]);
-      appendDate(ranges[i][1]);
+      dates.push(timestampToPickerDate(ranges[i][0], state));
+      dates.push(timestampToPickerDate(ranges[i][1], state));
     }
-  } else {
-    const selectedDates = /** @type {number[]} */ (instance._state.selectedDates);
-    for (let i = 0; i < selectedDates.length; i++) {
-      appendDate(selectedDates[i]);
-    }
-  }
-
-  if (typeof instance._state.format === 'string') {
-    if (instance._state.range) {
-      const ranges = /** @type {number[][]} */ (instance._state.selectedDates);
+    if (typeof state.format === 'string') {
+      const parts = [];
       for (let i = 0; i < ranges.length; i++) {
-        formattedDates.push(formatDate(instance._state.format, ranges[i][0], timePart, instance._state));
-        formattedDates.push(formatDate(instance._state.format, ranges[i][1], timePart, instance._state));
+        const a = formatDate(state.format, ranges[i][0], tp, state);
+        const b = formatDate(state.format, ranges[i][1], tp, state);
+        formattedDates.push(a, b);
+        parts.push(`${a} – ${b}`);
       }
+      inputValue = parts.join(state.multipleSeparator);
     } else {
-      const selectedDates = /** @type {number[]} */ (instance._state.selectedDates);
-      for (let i = 0; i < selectedDates.length; i++) {
-        formattedDates.push(formatDate(instance._state.format, selectedDates[i], timePart, instance._state));
+      const fn = /** @type {(d: Date | Date[]) => string} */ (state.format);
+      const parts = [];
+      for (let i = 0; i < ranges.length; i++) {
+        const segment = String(
+          fn([timestampToPickerDate(ranges[i][0], state), timestampToPickerDate(ranges[i][1], state)]),
+        );
+        formattedDates.push(segment, segment);
+        parts.push(segment);
       }
+      inputValue = parts.join(state.multipleSeparator);
     }
   } else {
-    const formatFn = /** @type {(d: Date | Date[]) => string} */ (instance._state.format);
-    if (instance._state.range) {
-      const ranges = /** @type {number[][]} */ (instance._state.selectedDates);
-      for (let i = 0; i < ranges.length; i++) {
-        const pair = [
-          timestampToPickerDate(ranges[i][0], instance._state),
-          timestampToPickerDate(ranges[i][1], instance._state),
-        ];
-        const segment = String(formatFn(pair));
-        formattedDates.push(segment, segment);
+    const tss = /** @type {number[]} */ (state.selectedDates);
+    for (let i = 0; i < tss.length; i++) {
+      dates.push(timestampToPickerDate(tss[i], state));
+    }
+    let rows = tss;
+    if (!rows.length && state.onlyTime) {
+      rows = [state.viewDate];
+    }
+    if (!tss.length && !state.onlyTime) {
+      inputValue = '';
+    } else if (typeof state.format === 'string') {
+      for (let i = 0; i < tss.length; i++) {
+        formattedDates.push(formatDate(state.format, tss[i], tp, state));
       }
-    } else if (instance._state.multipleEnabled && dates.length > 0) {
-      const segment = String(formatFn(dates));
-      for (let i = 0; i < dates.length; i++) {
-        formattedDates.push(segment);
-      }
-    } else if (dates.length > 0) {
-      for (let i = 0; i < dates.length; i++) {
-        formattedDates.push(String(formatFn(dates[i])));
+      inputValue = rows.map((d) => formatDate(state.format, d, tp, state)).join(state.multipleSeparator);
+    } else {
+      const fn = /** @type {(d: Date | Date[]) => string} */ (state.format);
+      if (!rows.length) {
+        inputValue = '';
+      } else if (state.multipleEnabled) {
+        const segment = String(fn(rows.map((ts) => timestampToPickerDate(ts, state))));
+        for (let i = 0; i < dates.length; i++) {
+          formattedDates.push(segment);
+        }
+        inputValue = segment;
+      } else {
+        for (let i = 0; i < dates.length; i++) {
+          formattedDates.push(String(fn(dates[i])));
+        }
+        inputValue = String(fn(timestampToPickerDate(rows[0], state)));
       }
     }
   }
 
-  return { dates, formattedDates };
+  return { dates, formattedDates, inputValue };
 }
 
 /**
@@ -907,20 +846,7 @@ function _onTimeInputChange(instance, ev) {
  * @returns {void}
  */
 function _onTimeChange(instance) {
-  const primaryTs = (() => {
-    if (instance._state.range) {
-      const ranges = /** @type {number[][]} */ (instance._state.selectedDates);
-      if (ranges.length > 0) {
-        return ranges[ranges.length - 1][1];
-      }
-      return instance._state.viewDate;
-    }
-    const dates = /** @type {number[]} */ (instance._state.selectedDates);
-    if (dates.length > 0) {
-      return dates[dates.length - 1];
-    }
-    return instance._state.viewDate;
-  })();
+  const primaryTs = getLastSelectionAnchor(instance._state, true);
   let formattedDate = '';
   if (primaryTs != null) {
     if (typeof instance._state.format === 'function') {
@@ -952,7 +878,7 @@ function _onTimeChange(instance) {
  * @returns {void}
  */
 function _onSelect(instance, trigger) {
-  const parts = _buildSelectedParts(instance);
+  const parts = _selectionParts(instance._state);
   const dates = parts.dates;
   const formattedDates = parts.formattedDates;
   const multiLike = instance._state.range || instance._state.multipleEnabled;

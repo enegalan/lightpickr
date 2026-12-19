@@ -38,28 +38,7 @@ export function buildCtx(instance, dayTs, outside = false) {
     isFocused: isFocusDay(instance._state.focusDate, date),
     isOutside: outside,
     isWeekend: instance._state.weekends.indexOf(new Date(date).getDay()) >= 0,
-    state: {
-      inline: instance._state.inline,
-      range: instance._state.range,
-      multipleLimit: instance._state.multipleLimit,
-      multipleEnabled: instance._state.multipleEnabled,
-      enableTime: instance._state.enableTime,
-      onlyTime: instance._state.onlyTime,
-      minDate: instance._state.minDate,
-      maxDate: instance._state.maxDate,
-      disabledDates: instance._state.disabledDatesSorted.slice(),
-      locale: instance._state.locale,
-      firstDay: instance._state.firstDay,
-      weekends: instance._state.weekends.slice(),
-      format: instance._state.format,
-      currentView: instance._state.currentView,
-      viewDate: instance._state.viewDate,
-      focusDate: instance._state.focusDate,
-      visible: instance._state.visible,
-      selectedDates: instance._state.selectedDates,
-      timePart: Object.assign({}, instance._state.timePart),
-      allowedViews: instance._state.allowedViews.slice(),
-    },
+    state: instance._state,
     instance,
   };
 }
@@ -78,17 +57,21 @@ function _dayFlags(state, date) {
   if (state.range) {
     const ranges = /** @type {number[][]} */ (state.selectedDates);
     for (let i = 0; i < ranges.length; i++) {
-      if (isSameDay(date, ranges[i][0])) {
+      const a = ranges[i][0];
+      const b = ranges[i][1];
+      const atStart = isSameDay(date, a);
+      const atEnd = isSameDay(date, b);
+      if (atStart) {
         isRangeStart = true;
       }
-      if (isSameDay(date, ranges[i][1])) {
+      if (atEnd) {
         isRangeEnd = true;
       }
-      if (isInClosedRangeDay(date, ranges[i][0], ranges[i][1])) {
-        isInRange = true;
-      }
-      if (isSameDay(date, ranges[i][0]) || isSameDay(date, ranges[i][1])) {
+      if (atStart || atEnd) {
         isSelected = true;
+      }
+      if (isInClosedRangeDay(date, a, b)) {
+        isInRange = true;
       }
     }
     if (state.pendingRangeStart != null && isSameDay(state.pendingRangeStart, date)) {
