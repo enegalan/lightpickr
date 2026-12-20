@@ -407,8 +407,8 @@ Lightpickr.prototype._bindTargetEvents = function () {
         self.show();
       };
       if (eventName === 'focus') {
-        el.addEventListener('focusin', listener);
-        self._boundShowTargets.push({ el, eventName: 'focusin', listener, capture: false });
+        el.addEventListener('focusin', listener, true);
+        self._boundShowTargets.push({ el, eventName: 'focusin', listener, capture: true });
         continue;
       }
       el.addEventListener(eventName, listener);

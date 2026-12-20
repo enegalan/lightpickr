@@ -130,4 +130,19 @@ assert.equal(ot.$datepicker.querySelector(`.${lightpickrDefaults.classes.header}
 ot.destroy();
 onlyTimeHost.remove();
 
+const wrap = document.createElement('div');
+const firstInput = document.createElement('input');
+const secondInput = document.createElement('input');
+wrap.append(firstInput, secondInput);
+document.body.appendChild(wrap);
+secondInput.addEventListener('focusin', (ev) => {
+  ev.stopPropagation();
+});
+const wrapPicker = new Lightpickr(wrap, { inline: false });
+assert.equal(wrapPicker.visible, false);
+secondInput.dispatchEvent(new window.Event('focusin', { bubbles: true }));
+assert.equal(wrapPicker.visible, true);
+wrapPicker.destroy();
+wrap.remove();
+
 console.log('smoke OK');
