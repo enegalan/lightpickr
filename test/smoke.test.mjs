@@ -157,4 +157,18 @@ assert.equal(wrapShows, 2);
 wrapPicker.destroy();
 wrap.remove();
 
+const clickWrap = document.createElement('div');
+const clickInput = document.createElement('input');
+clickWrap.append(clickInput);
+document.body.appendChild(clickWrap);
+clickInput.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+});
+const clickPicker = new Lightpickr(clickWrap, { inline: false, showEvent: 'click' });
+assert.equal(clickPicker.visible, false);
+clickInput.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+assert.equal(clickPicker.visible, true);
+clickPicker.destroy();
+clickWrap.remove();
+
 console.log('smoke OK');

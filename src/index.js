@@ -396,7 +396,7 @@ Lightpickr.prototype._getPositionReference = function () {
  */
 Lightpickr.prototype._bindTargetEvents = function () {
   const self = this;
-  const bindField = function (el) {
+  const bindField = function (el, skipFocus) {
     if (!(el instanceof HTMLElement)) {
       return;
     }
@@ -407,6 +407,9 @@ Lightpickr.prototype._bindTargetEvents = function () {
         self.show();
       };
       if (eventName === 'focus') {
+        if (skipFocus) {
+          continue;
+        }
         el.addEventListener('focusin', listener, true);
         self._boundShowTargets.push({ el, eventName: 'focusin', listener, capture: true });
         continue;
@@ -417,8 +420,8 @@ Lightpickr.prototype._bindTargetEvents = function () {
   };
   bindField(this.$el);
   const ref = this._getPositionReference();
-  if (ref !== this.$el && !this.$el.contains(ref)) {
-    bindField(ref);
+  if (ref !== this.$el) {
+    bindField(ref, this.$el.contains(ref));
   }
 };
 
