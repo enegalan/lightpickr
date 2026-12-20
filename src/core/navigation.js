@@ -3,6 +3,7 @@ import {
   addMonths,
   addYears,
   daysInMonth,
+  getLastSelectionAnchor,
   startOfDayTs,
   toTimestamp,
   tsToYmd,
@@ -62,16 +63,7 @@ export function alignViewPageEntry(state) {
     return state;
   }
   const kind = state.currentView;
-  let anchor = state.focusDate ?? state.viewDate;
-  const sel = state.selectedDates;
-  if (state.range) {
-    const ranges = /** @type {number[][]} */ (sel);
-    if (ranges.length) {
-      anchor = ranges[ranges.length - 1][0];
-    }
-  } else if (/** @type {number[]} */ (sel).length) {
-    anchor = /** @type {number[]} */ (sel)[sel.length - 1];
-  }
+  const anchor = state.focusDate ?? getLastSelectionAnchor(state);
   const { y, m } = tsToYmd(anchor);
   const viewAnchor = kind === 'month' ? ymdToTsStartOfDay(y, m, 1) : ymdToTsStartOfDay(y, 0, 1);
   const { all, offset } = viewPage({ ...state, viewDate: viewAnchor }, kind);

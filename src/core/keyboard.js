@@ -1,5 +1,5 @@
 import { clampInt } from '../utils/common.js';
-import { findDayIndex, startOfDayTs, tsToYmd, ymdToTsStartOfDay } from '../utils/time.js';
+import { findDayIndex, getLastSelectionAnchor, startOfDayTs, tsToYmd, ymdToTsStartOfDay } from '../utils/time.js';
 import { getViewDates } from '../utils/view.js';
 import {
   navigateDown,
@@ -142,18 +142,7 @@ function _stateWithDefaultDayFocus(state, dayGridDates) {
   if (!dayGridDates.length || (state.focusDate != null && findDayIndex(state.focusDate, dayGridDates) >= 0)) {
     return state;
   }
-  let cand = null;
-  if (!state.range) {
-    const arr = /** @type {number[]} */ (state.selectedDates);
-    if (arr.length && !Array.isArray(arr[0])) {
-      cand = arr[arr.length - 1];
-    }
-  } else {
-    const ranges = /** @type {number[][]} */ (state.selectedDates);
-    if (ranges.length) {
-      cand = ranges[ranges.length - 1][0];
-    }
-  }
+  const cand = getLastSelectionAnchor(state);
   if (cand != null && findDayIndex(cand, dayGridDates) >= 0) {
     return setFocusDateState(state, cand);
   }

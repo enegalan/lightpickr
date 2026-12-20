@@ -314,9 +314,7 @@ Lightpickr.prototype.enableDate = function (date) {
     return;
   }
   const next = Object.assign({}, this._state);
-  next.disabledDatesSorted = next.disabledDatesSorted.filter((x) => {
-    return x !== ts;
-  });
+  next.disabledDatesSorted = next.disabledDatesSorted.filter((x) => x !== ts);
   this._commit(next, { emitSelect: false });
 };
 
@@ -333,9 +331,7 @@ Lightpickr.prototype.disableDate = function (date) {
   const arr = next.disabledDatesSorted.slice();
   if (arr.indexOf(ts) < 0) {
     arr.push(ts);
-    arr.sort((a, b) => {
-      return a - b;
-    });
+    arr.sort((a, b) => a - b);
   }
   next.disabledDatesSorted = arr;
   this._commit(next, { emitSelect: false });
@@ -400,7 +396,7 @@ Lightpickr.prototype._getPositionReference = function () {
  */
 Lightpickr.prototype._bindTargetEvents = function () {
   const self = this;
-  const bindField = function (el) {
+  const bindField = function (el, skipFocus) {
     if (!(el instanceof HTMLElement)) {
       return;
     }
@@ -411,10 +407,11 @@ Lightpickr.prototype._bindTargetEvents = function () {
         self.show();
       };
       if (eventName === 'focus') {
-        el.addEventListener('focus', listener, true);
-        self._boundShowTargets.push({ el, eventName: 'focus', listener, capture: true });
-        el.addEventListener('focusin', listener);
-        self._boundShowTargets.push({ el, eventName: 'focusin', listener, capture: false });
+        if (skipFocus) {
+          continue;
+        }
+        el.addEventListener('focusin', listener, true);
+        self._boundShowTargets.push({ el, eventName: 'focusin', listener, capture: true });
         continue;
       }
       el.addEventListener(eventName, listener);
@@ -424,7 +421,7 @@ Lightpickr.prototype._bindTargetEvents = function () {
   bindField(this.$el);
   const ref = this._getPositionReference();
   if (ref !== this.$el) {
-    bindField(ref);
+    bindField(ref, this.$el.contains(ref));
   }
 };
 

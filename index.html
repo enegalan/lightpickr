@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lightpickr — time + multi range</title>
+    <link rel="stylesheet" href="dist/lightpickr.css" />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        padding: 2rem;
+      }
+      input {
+        width: 100%;
+        max-width: 32rem;
+        padding: 0.5rem 0.75rem;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <input id="picker" type="text" placeholder="Selecciona rangos con hora" />
+
+    <script src="dist/lightpickr.js"></script>
+    <script>
+      new Lightpickr('#picker', {
+        // enableTime: true,
+        // range: true,
+        // multiple: 1,
+        // autoClose: true,
+        // showOtherMonths: false,
+        // minDate: '2026-06-11',
+        // maxDate: '2026-06-18',
+        monthViewRows: 2,
+        monthViewCols: 3,
+        monthViewCount: 5,
+
+        yearViewRows: 2,
+        yearViewCols: 3,
+        yearViewCount: 12,
+      });
+    </script>
+  </body>
+</html>

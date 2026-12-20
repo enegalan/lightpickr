@@ -126,4 +126,26 @@ function findHeaderRoot(picker) {
   p.destroy();
 }
 
+{
+  let seen = null;
+  const p = new Lightpickr(host, {
+    inline: true,
+    disabledDates: ['2026-06-15'],
+    selectOtherMonths: false,
+    render: {
+      header(ctx) {
+        seen = ctx.state;
+        return null;
+      },
+    },
+  });
+  assert.ok(Array.isArray(seen.disabledDates));
+  assert.equal(seen.disabledDates.length, 1);
+  assert.equal(seen.selectOtherMonths, false);
+  assert.equal(Object.prototype.hasOwnProperty.call(seen, 'disabledDatesSorted'), false);
+  seen.disabledDates.push(0);
+  assert.equal(p.disabledDates.length, 1);
+  p.destroy();
+}
+
 console.log('render-hooks OK');

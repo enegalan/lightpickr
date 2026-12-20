@@ -130,4 +130,45 @@ assert.equal(ot.$datepicker.querySelector(`.${lightpickrDefaults.classes.header}
 ot.destroy();
 onlyTimeHost.remove();
 
+const wrap = document.createElement('div');
+const firstInput = document.createElement('input');
+const secondInput = document.createElement('input');
+wrap.append(firstInput, secondInput);
+document.body.appendChild(wrap);
+secondInput.addEventListener('focusin', (ev) => {
+  ev.stopPropagation();
+});
+let wrapShows = 0;
+const wrapPicker = new Lightpickr(wrap, {
+  inline: false,
+  onShow() {
+    wrapShows += 1;
+  },
+});
+assert.equal(wrapPicker.visible, false);
+firstInput.dispatchEvent(new window.Event('focusin', { bubbles: true }));
+assert.equal(wrapPicker.visible, true);
+assert.equal(wrapShows, 2);
+wrapPicker.hide();
+wrapShows = 0;
+secondInput.dispatchEvent(new window.Event('focusin', { bubbles: true }));
+assert.equal(wrapPicker.visible, true);
+assert.equal(wrapShows, 2);
+wrapPicker.destroy();
+wrap.remove();
+
+const clickWrap = document.createElement('div');
+const clickInput = document.createElement('input');
+clickWrap.append(clickInput);
+document.body.appendChild(clickWrap);
+clickInput.addEventListener('click', (ev) => {
+  ev.stopPropagation();
+});
+const clickPicker = new Lightpickr(clickWrap, { inline: false, showEvent: 'click' });
+assert.equal(clickPicker.visible, false);
+clickInput.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+assert.equal(clickPicker.visible, true);
+clickPicker.destroy();
+clickWrap.remove();
+
 console.log('smoke OK');
