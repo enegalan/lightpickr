@@ -59,6 +59,7 @@ export function buildCtx(instance, dayTs, outside = false) {
       selectedDates: instance._state.selectedDates,
       timePart: Object.assign({}, instance._state.timePart),
       allowedViews: instance._state.allowedViews.slice(),
+      selectOtherMonths: instance._state.selectOtherMonths,
     },
     instance,
   };

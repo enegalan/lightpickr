@@ -417,7 +417,7 @@ Lightpickr.prototype._bindTargetEvents = function () {
   };
   bindField(this.$el);
   const ref = this._getPositionReference();
-  if (ref !== this.$el) {
+  if (ref !== this.$el && !this.$el.contains(ref)) {
     bindField(ref);
   }
 };

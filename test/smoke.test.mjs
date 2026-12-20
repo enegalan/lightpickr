@@ -138,10 +138,22 @@ document.body.appendChild(wrap);
 secondInput.addEventListener('focusin', (ev) => {
   ev.stopPropagation();
 });
-const wrapPicker = new Lightpickr(wrap, { inline: false });
+let wrapShows = 0;
+const wrapPicker = new Lightpickr(wrap, {
+  inline: false,
+  onShow() {
+    wrapShows += 1;
+  },
+});
 assert.equal(wrapPicker.visible, false);
+firstInput.dispatchEvent(new window.Event('focusin', { bubbles: true }));
+assert.equal(wrapPicker.visible, true);
+assert.equal(wrapShows, 2);
+wrapPicker.hide();
+wrapShows = 0;
 secondInput.dispatchEvent(new window.Event('focusin', { bubbles: true }));
 assert.equal(wrapPicker.visible, true);
+assert.equal(wrapShows, 2);
 wrapPicker.destroy();
 wrap.remove();
 
