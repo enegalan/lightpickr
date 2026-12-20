@@ -79,21 +79,17 @@ function _dayFlags(state, date) {
   if (state.range) {
     const ranges = /** @type {number[][]} */ (state.selectedDates);
     for (let i = 0; i < ranges.length; i++) {
-      const a = ranges[i][0];
-      const b = ranges[i][1];
-      const atStart = isSameDay(date, a);
-      const atEnd = isSameDay(date, b);
-      if (atStart) {
+      if (isSameDay(date, ranges[i][0])) {
         isRangeStart = true;
       }
-      if (atEnd) {
+      if (isSameDay(date, ranges[i][1])) {
         isRangeEnd = true;
       }
-      if (atStart || atEnd) {
-        isSelected = true;
-      }
-      if (isInClosedRangeDay(date, a, b)) {
+      if (isInClosedRangeDay(date, ranges[i][0], ranges[i][1])) {
         isInRange = true;
+      }
+      if (isSameDay(date, ranges[i][0]) || isSameDay(date, ranges[i][1])) {
+        isSelected = true;
       }
     }
     if (state.pendingRangeStart != null && isSameDay(state.pendingRangeStart, date)) {
